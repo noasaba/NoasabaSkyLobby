@@ -1,0 +1,29 @@
+name: NoasabaSkyLobby
+version: 2.0.1-rc.1
+main: net.noasaba.skyblock.SkyLobby
+api-version: '1.21'
+depend: [BentoBox]
+softdepend: [AdvancedBan, LunaChat, LuckPerms, ViaVersion]
+commands:
+  my:
+    description: 個人島の作成、移動、招待と承認
+    usage: /my
+  skyhub:
+    description: 空島の案内ロビーへ戻る
+    usage: /skyhub
+    aliases: [hub, spawn]
+  rescue:
+    description: 島を消さずに立て直すための救済キットを受け取る
+    usage: /rescue
+  skymenu:
+    description: 空島の移動・復旧メニューを開く
+    aliases: [menu, stick]
+  islandspawn:
+    description: みんなの島に戻る
+    aliases: [home]
+  skycheck:
+    description: 空島のメニューと参加者を確認する
+    permission: noasaba.skycheck
+permissions:
+  noasaba.skycheck:
+    default: op

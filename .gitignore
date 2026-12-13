@@ -1,0 +1,10 @@
+/build/
+/data/
+/plugins/
+*.jar
+*.class
+*.log
+*.env
+.env*
+__pycache__/
+.idea/
