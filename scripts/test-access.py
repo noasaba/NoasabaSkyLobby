@@ -40,6 +40,7 @@ class Access {
  java.util.logging.Logger getLogger(){return java.util.logging.Logger.getGlobal();}
  static class Location {}
  Location spawn=new Location();
+ Location safeLanding(Island i){return new Location();}
  boolean move(Player p,int n,Location d){if(!p.movable)return false;p.slot=n;return true;}
  static class Island {
   UUID owner; boolean deleted;

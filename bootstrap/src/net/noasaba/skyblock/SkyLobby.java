@@ -172,7 +172,7 @@ public final class SkyLobby extends JavaPlugin implements Listener {
     }
 
     private NamespacedKey toolKey;
-    private final java.util.Set<java.util.UUID> travelling = new java.util.HashSet<>();
+
 
     private ItemStack icon(Material type, String name, String hint) {
         ItemStack result = new ItemStack(type);
@@ -422,6 +422,78 @@ public final class SkyLobby extends JavaPlugin implements Listener {
         }
     }
 
+    // Search a bounded area only after checking the player's access to the island.
+    // No teleport outside the target, preserve existing blocks and the saved home.
+    private Location safeLanding(Island island) {
+        var manager=BentoBox.getInstance().getIslands();
+        Location center=island.getCenter();
+        World world=center.getWorld();
+        if(world==null || !ISLAND_WORLD.equals(world.getName()))return null;
+        Location home=manager.getHomeLocation(island);
+        if(home==null || !world.equals(home.getWorld()) || !island.onIsland(home))
+            home=center.clone().add(0,5,0);
+        Location start=new Location(world,home.getBlockX()+0.5,home.getBlockY(),
+            home.getBlockZ()+0.5,home.getYaw(),home.getPitch());
+        // Expand in shells. First try the original position and the space just above it.
+        for(int r=0;r<=12;r++) {
+            for(int dx=-r;dx<=r;dx++)for(int dz=-r;dz<=r;dz++){
+                boolean edge=Math.max(Math.abs(dx),Math.abs(dz))==r;
+                for(int j=edge?0:2*r-1;j<=2*r;j++){
+                    int dy=(j%2==0)?-j/2:(j+1)/2;
+                    Location point=start.clone().add(dx,dy,dz);
+                    if(landingClear(island,point) && manager.isSafeLocation(point))return point;
+                    if(r==0){
+                        Location above=start.clone().add(0,1,0);
+                        if(landingClear(island,above) && manager.isSafeLocation(above))return above;
+                    }
+                }
+            }
+        }
+        // Last resort: an empty 3x3 platform, with two clear blocks overhead.
+        // Never replace air occupied by an entity, fluid, plant or building.
+        for(int dy=2;dy<=12;dy++){
+            Location feet=start.clone().add(0,dy,0);
+            if(feet.getBlockY()+1>=world.getMaxHeight())break;
+            if(feet.getBlockY()<=world.getMinHeight())continue;
+            var pad=new java.util.ArrayList<Block>(9);
+            for(int x=-1;x<=1;x++)for(int z=-1;z<=1;z++){
+                Location tile=feet.clone().add(x,-1,z);
+                if(!island.onIsland(tile))continue;
+                Block b=tile.getBlock();
+                if(b.getType().isAir() && b.getRelative(BlockFace.UP).getType().isAir()
+                    && b.getRelative(BlockFace.UP,2).getType().isAir())pad.add(b);
+            }
+            if(pad.size()!=9 || !world.getNearbyEntities(feet.clone().add(0,0.5,0),1.5,1.5,1.5).isEmpty())continue;
+            for(Block b:pad)b.setType(Material.DIRT,false);
+            if(landingClear(island,feet) && manager.isSafeLocation(feet)){
+                getLogger().info("帰還用の土の足場を設置 "+feet);
+                return feet;
+            }
+            for(Block b:pad)b.setType(Material.AIR,false);
+        }
+        return null;
+    }
+
+    private boolean landingClear(Island island,Location point){
+        World world=point.getWorld();
+        int y=point.getBlockY();
+        if(y<=world.getMinHeight() || y+1>=world.getMaxHeight() || !island.onIsland(point))return false;
+        Block feet=point.getBlock();
+        if(!feet.getType().isAir() || !feet.getRelative(BlockFace.UP).getType().isAir())return false;
+        Block floor=feet.getRelative(BlockFace.DOWN);
+        if(!floor.getType().isSolid() || floor.isPassable())return false;
+        switch(floor.getType()){
+            case MAGMA_BLOCK, CACTUS, CAMPFIRE, SOUL_CAMPFIRE, POWDER_SNOW, POINTED_DRIPSTONE -> {return false;}
+            default -> {}
+        }
+        // Require a collision surface under the center of the player's feet.
+        for(var box:floor.getCollisionShape().getBoundingBoxes()){
+            if(box.getMaxY()>=0.5 && box.getMaxY()<=1.0 && box.getMinX()<=0.5 &&
+                box.getMaxX()>=0.5 && box.getMinZ()<=0.5 && box.getMaxZ()>=0.5)return true;
+        }
+        return false;
+    }
+
     private void select(Player p,int number) {
         if(!ready || number<1 || number>=rooms.length || !p.isOnline())return;
         Island target=rooms[number];
@@ -438,9 +510,9 @@ public final class SkyLobby extends JavaPlugin implements Listener {
         if(target.isBanned(id)||(!member && (data.has(mark)||target.getMembers().containsKey(id)))) {
             p.sendMessage("この島は島主の許可が必要です。");return;
         }
-        Location dest=manager.getHomeLocation(target);
-        if(dest==null||!target.onIsland(dest)||!manager.isSafeLocation(dest)) {
-            p.sendMessage("安全に着地できる場所がありません。島主に連絡してください。");return;
+        Location dest=safeLanding(target);
+        if(dest==null) {
+            p.sendMessage("ホームの上に土の足場を作る空間がありません。運営に連絡してください。");return;
         }
         if(!member) {
             int count=target.getMemberSet(MEMBER).size();
@@ -689,17 +761,7 @@ public final class SkyLobby extends JavaPlugin implements Listener {
             player.sendMessage("参加している島が見つかりません。島主にチームへの招待をお願いしてください。");
             return;
         }
-        var id = player.getUniqueId();
-        if (!travelling.add(id)) return;
-        player.sendMessage("みんなの島の安全な場所へ移動します。");
-        BentoBox.getInstance().getIslands().homeTeleportAsync(Bukkit.getWorld(ISLAND_WORLD), player)
-            .orTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
-            .whenComplete((ok, ex) -> Bukkit.getScheduler().runTask(this, () -> {
-                travelling.remove(id);
-                if (ex != null) getLogger().warning("島への移動に失敗しました: " + ex);
-                if (player.isOnline() && !Boolean.TRUE.equals(ok))
-                    player.sendMessage("島に移動できませんでした。/spawn でロビーに戻れます。");
-            }));
+        select(player,active(player));
     }
 
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
@@ -713,7 +775,7 @@ public final class SkyLobby extends JavaPlugin implements Listener {
                 event.setCancelled(true);event.getPlayer().sendMessage("島の移動は /spawn から行ってください。");return;
             }
         }
-        if (command.matches("/(?:island|is|skyblock|sb)\\s+spawn")) {
+        if (command.matches("/(?:island|is|skyblock|sb)\\s+(?:spawn|home|go)")) {
             event.setCancelled(true);
             home(event.getPlayer());
         }

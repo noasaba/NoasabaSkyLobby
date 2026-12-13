@@ -1,5 +1,5 @@
 name: NoasabaSkyLobby
-version: 2.0.1-rc.1
+version: 2.0.2-rc.1
 main: net.noasaba.skyblock.SkyLobby
 api-version: '1.21'
 depend: [BentoBox]
