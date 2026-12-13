@@ -39,7 +39,7 @@ public final class SkyLobby extends JavaPlugin implements Listener {
     private static final String WORLD = "skyblock_lobby";
     private static final int HEIGHT = 80;
     private static final String ISLAND_WORLD = "bskyblock_world";
-    private static final long RESCUE_INTERVAL = Duration.ofHours(1).toMillis();
+    private static final long RESCUE_INTERVAL = Duration.ofMinutes(10).toMillis();
     private final Properties rescueClaims = new Properties();
     private Path rescueFile;
     private boolean rescueAvailable = true;
@@ -213,7 +213,7 @@ public final class SkyLobby extends JavaPlugin implements Listener {
         private final Inventory inventory = Bukkit.createInventory(this, 9, Component.text("みんなの空島 ｜ 移動と復旧"));
         Menu() {
             inventory.setItem(0, icon(Material.GRASS_BLOCK, "みんなの島へ", "仲間と同じ島のホームに移動"));
-            inventory.setItem(2, icon(Material.CHEST, "復旧キットを受け取る", "苗木・土・水・溶岩 ｜ 島全体で1時間に1回"));
+            inventory.setItem(2, icon(Material.CHEST, "復旧キットを受け取る", "苗木・土・水・溶岩 ｜ 島全体で10分に1回"));
             inventory.setItem(4, icon(Material.PLAYER_HEAD, "島の仲間", "チームを確認する"));
             inventory.setItem(6, icon(Material.COMPARATOR, "島の設定", "訪問者やブロックの保護を確認"));
             inventory.setItem(7, icon(Material.OAK_DOOR,"個人島と招待","島を選ぶ・友達を招待する"));
