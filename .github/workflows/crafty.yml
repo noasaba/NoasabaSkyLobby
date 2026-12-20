@@ -29,11 +29,12 @@ jobs:
           }
           fetch plugins/BentoBox-3.25.1.jar https://github.com/BentoBoxWorld/BentoBox/releases/download/3.25.1/BentoBox-3.25.1.jar 94a252634f36e67e90dad1cf6852bc7d15d022ea7f420fdead0eeb5daf12f03b
           fetch libraries/io/papermc/paper/paper-api/26.2.build.135-stable/paper-api-26.2.build.135-stable.jar https://repo.papermc.io/repository/maven-public/io/papermc/paper/paper-api/26.2.build.135-stable/paper-api-26.2.build.135-stable.jar 59aa3e9ef2103b5a0e35022a3877f23088f39d02652078607fbd8c806af64e89
-          fetch libraries/net/kyori/adventure-api/5.2.0/adventure-api-5.2.0.jar https://repo.maven.apache.org/maven2/net/kyori/adventure-api/5.2.0/adventure-api-5.2.0.jar 7e52fe7190be3e87b3b3f71712cfa12315fcd27109f302a7b440c12f01fae827
-          fetch libraries/net/kyori/adventure-key/5.2.0/adventure-key-5.2.0.jar https://repo.maven.apache.org/maven2/net/kyori/adventure-key/5.2.0/adventure-key-5.2.0.jar 0184d173200e2eef8fbc791f622d1d58fd459f8930c616b5a4fe79e83eda6c55
+          fetch libraries/net/kyori/adventure-api/5.2.0/adventure-api-5.2.0.jar https://maven-central.storage-download.googleapis.com/maven2/net/kyori/adventure-api/5.2.0/adventure-api-5.2.0.jar 7e52fe7190be3e87b3b3f71712cfa12315fcd27109f302a7b440c12f01fae827
+          fetch libraries/net/kyori/adventure-key/5.2.0/adventure-key-5.2.0.jar https://maven-central.storage-download.googleapis.com/maven2/net/kyori/adventure-key/5.2.0/adventure-key-5.2.0.jar 0184d173200e2eef8fbc791f622d1d58fd459f8930c616b5a4fe79e83eda6c55
           fetch libraries/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar https://repo.papermc.io/repository/maven-public/net/md-5/bungeecord-chat/1.21-R0.2-deprecated+build.21/bungeecord-chat-1.21-R0.2-deprecated+build.21.jar ce930b3ee048520a0ab538eb8d1627b301367fc1b300837235387aded6d89ba1
-          fetch libraries/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar https://repo.maven.apache.org/maven2/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar dc573e1fca4fd5454f4a5fd3d7da2df03002876a4175bafc14a95980dd7713b3
-          bash scripts/build.sh ci-server
+          fetch libraries/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar https://maven-central.storage-download.googleapis.com/maven2/com/google/guava/guava/33.6.0-jre/guava-33.6.0-jre.jar dc573e1fca4fd5454f4a5fd3d7da2df03002876a4175bafc14a95980dd7713b3
+          sed "s|https://repo.maven.apache.org/maven2|https://maven-central.storage-download.googleapis.com/maven2|g" scripts/build.sh > scripts/build-ci.sh
+          bash scripts/build-ci.sh ci-server
           mkdir ci-output
           python3 - <<'PY'
           from pathlib import Path
